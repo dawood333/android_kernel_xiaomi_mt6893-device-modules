@@ -1,0 +1,5 @@
+config TOUCHSCREEN_FOCALTECH_ARES
+	tristate "FocalTech FT3658U SPI touchscreen (Xiaomi ares)"
+	depends on SPI
+	help
+	  Touchscreen of the POCO F3 GT / Redmi K40 Gaming.
