@@ -2036,7 +2036,7 @@ static void fts_fwupg_work(struct work_struct *work)
 
 #if !FTS_AUTO_UPGRADE_EN
 	FTS_INFO("FTS_AUTO_UPGRADE_EN is disabled, not upgrade when power on");
-	return 0;
+	return;
 #endif
 
 	FTS_INFO("fw upgrade work function");
