@@ -2002,7 +2002,7 @@ static int fts_set_cur_value(int mode, int value)
 
 		fts_update_gamemode_data(fts_data);
 	} else {
-		FTS_ERROR("mode:%d don't support");
+		FTS_ERROR("mode:%d don't support", mode);
 	}
 	return 0;
 }
@@ -2016,7 +2016,7 @@ static int fts_reset_mode(int mode)
 		fts_update_gamemode_data(fts_data);
 		FTS_INFO("game mode reset");
 	} else {
-		FTS_ERROR("mode:%d don't support");
+		FTS_ERROR("mode:%d don't support", mode);
 	}
 	return 0;
 }
@@ -2029,7 +2029,7 @@ static int fts_get_mode_value(int mode, int value_type)
 		value = xiaomi_touch_interfaces.touch_mode[mode][value_type];
 		FTS_INFO("mode:%d, value_type:%d, value:%d", mode, value_type, value);
 	} else {
-		FTS_ERROR("mode:%d don't support");
+		FTS_ERROR("mode:%d don't support", mode);
 	}
 
 	return value;

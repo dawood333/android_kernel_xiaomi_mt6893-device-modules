@@ -30,6 +30,7 @@
 #include <mt-plat/mtk_charger.h>
 #include "agate_charger_init.h"
 
+#undef pr_debug
 #define pr_debug pr_err
 #define PD_SRC_PDO_TYPE_FIXED		0
 #define PD_SRC_PDO_TYPE_BATTERY		1
@@ -291,7 +292,7 @@ static void pd_bq_check_ibus_to_enable_dual_bq(struct usbpd_pm *pdpm, int ibus_m
 {
 
 	int capacity = 0;
-	int thermal_level = 0, thermal_scene = 0;
+	int thermal_scene = 0;
 	int ibus_thres = NORMAL_IBUS_THRES_MA_FOR_DUAL_BQ;
 
 	pd_get_batt_capacity(pdpm, &capacity);
@@ -819,7 +820,7 @@ static int usbpd_pm_set_cp_charge_mode(struct usbpd_pm *pdpm, int mode)
 static int usbpd_pm_update_cp_charge_mode(struct usbpd_pm *pdpm)
 {
 	int fcc = 0, chg_mode = 0;
-	int thermal_level = 0, thermal_scene = 0;
+	int thermal_scene = 0;
 
 	usbpd_check_bms_psy(pdpm);
 	if (!pdpm->bms_psy)
@@ -978,7 +979,7 @@ static void usbpd_pm_evaluate_src_caps(struct usbpd_pm *pdpm)
 		pdpm->apdo_max_curr = PPS_CURR_MAX_33W - PPS_CURR_HYS;
 
 	if (pdpm->pps_supported) {
-		pr_info("PPS supported, preferred APDO pos:%d, max volt:%d, current:%d, apdo_max:%d\n",
+		pr_info("PPS supported, preferred APDO pos:%d, max volt:%d, current:%d, apdo_max:%lu\n",
 				pdpm->apdo_selected_pdo,
 				pdpm->apdo_max_volt,
 				pdpm->apdo_max_curr,
@@ -1212,7 +1213,7 @@ static int usbpd_pm_fc2_charge_algo(struct usbpd_pm *pdpm)
 
 	steps = min(sw_ctrl_steps, hw_ctrl_steps);
 
-	if (pdpm->cp.ibat_curr > 0 && ibus_total > 0 && steps > 0 || effective_fcc_val == 0) {
+	if ((pdpm->cp.ibat_curr > 0 && ibus_total > 0 && steps > 0) || effective_fcc_val == 0) {
 		fcc_ibatt_diff = (pdpm->cp.ibat_curr > curr_fcc_limit) ? (pdpm->cp.ibat_curr - curr_fcc_limit) : (curr_fcc_limit - pdpm->cp.ibat_curr);
 		icl_ibus_diff = (ibus_total > curr_ibus_limit) ? (ibus_total - curr_ibus_limit) : (curr_ibus_limit - ibus_total);
 		if (fcc_ibatt_diff > 1000 && icl_ibus_diff > 500)
