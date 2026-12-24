@@ -501,7 +501,7 @@ static int pd_get_bms_charge_current_max(struct usbpd_pm *pdpm, int *fcc_ua)
 }
 #endif
 
-static int usbpd_set_new_fcc_voter(struct usbpd_pm *pdpm)
+static __maybe_unused int usbpd_set_new_fcc_voter(struct usbpd_pm *pdpm)
 {
 #if 0
 	int rc = 0;
