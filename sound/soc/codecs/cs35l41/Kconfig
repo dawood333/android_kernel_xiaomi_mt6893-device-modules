@@ -13,3 +13,12 @@ config DEVICE_MODULES_SND_SOC_CS35L41
 	help
 	  Cirrus Logic CS35L41 boosted smart amplifier with the HALO DSP,
 	  as used on Xiaomi agate. Select M to build it as a module.
+
+config DEVICE_MODULES_SND_SOC_CS35L41_ARES
+	bool "Xiaomi ares behaviour for the CS35L41 amplifiers"
+	depends on DEVICE_MODULES_SND_SOC_CS35L41
+	help
+	  The POCO F3 GT (ares) switch of the 4.14 driver
+	  (SND_SOC_CS35L41_ARES): leave the earpiece amplifier alone while it
+	  runs its handset tuning, and do not reset CSPL_COMMAND on a tuning
+	  switch.

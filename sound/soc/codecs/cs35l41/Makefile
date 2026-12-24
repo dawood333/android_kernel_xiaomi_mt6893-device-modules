@@ -5,5 +5,8 @@
 # driver reports the amplifier type with mtk_spk_set_type() like the other MTK smart PA drivers.
 ccflags-y += -I$(DEVICE_MODULES_PATH)/sound/soc/mediatek/common
 
+# the sources test the 4.14 name of the ares board switch
+ccflags-$(CONFIG_DEVICE_MODULES_SND_SOC_CS35L41_ARES) += -DCONFIG_SND_SOC_CS35L41_ARES
+
 snd-soc-cs35l41-xiaomi-y := cs35l41.o cs35l41-tables.o cs35l41-i2c.o wm_adsp.o
 obj-$(CONFIG_DEVICE_MODULES_SND_SOC_CS35L41) += snd-soc-cs35l41-xiaomi.o

@@ -22,7 +22,12 @@ subdir-ccflags-y += -I$(MTK_CUSTOM_PATH)/lens/vcm/proprietary/main/inc
 
 # The 11T VCM timing of DW9800VAF sits under _XIAOMI_AGATE_, which the 4.14
 # drivers/misc/mediatek/Makefile set from BUILD_XIAOMI_CAMERA_IMAGE_NAMES.
+# POCO F3 GT (ares, built with its own charger stack) has its own timing
+ifeq ($(CONFIG_ARES_CHARGER),y)
+CFLAGS_common/dw9800vaf/DW9800VAF.o += -D_XIAOMI_ARES_
+else
 CFLAGS_common/dw9800vaf/DW9800VAF.o += -D_XIAOMI_AGATE_
+endif
 
 obj-$(CONFIG_MTK_LENS)    += mainaf.o
 
