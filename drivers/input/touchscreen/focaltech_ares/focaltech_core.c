@@ -858,16 +858,6 @@ static int fts_read_raw(struct fts_ts_data *ts_data, u8 *data, u32 datalen)
 	return ret;
 }
 
-static struct timeval get_timeval(const s64 nsec)
-{
-	struct timespec ts = ns_to_timespec(nsec);
-	struct timeval tv;
-
-	tv.tv_sec = ts.tv_sec;
-	tv.tv_usec = (suseconds_t) ts.tv_nsec / 1000;
-
-	return tv;
-}
 
 static irqreturn_t fts_irq_handler(int irq, void *data)
 {
@@ -888,9 +878,9 @@ static irqreturn_t fts_irq_handler(int irq, void *data)
 #endif
 	pm_stay_awake(fts_data->dev);
 	if (fts_data->enable_touch_raw) {
-		fts_data->tp_frame.tv = get_timeval(ktime_get());
+		fts_data->tp_frame.tv = ktime_to_timespec64(ktime_get());
 		fts_read_raw(fts_data, fts_data->tp_frame.tp_raw, read_size);
-		fts_data->tp_frame.tv0 = get_timeval(ktime_get());
+		fts_data->tp_frame.tv0 = ktime_to_timespec64(ktime_get());
 		copy_touch_rawdata((char *)(&fts_data->tp_frame), sizeof(struct tp_frame));
 		update_touch_rawdata();
 	} else {
@@ -1436,13 +1426,11 @@ static int fts_parse_dt(struct device *dev, struct fts_ts_platform_data *pdata)
 	}
 
 	/* reset, irq gpio info */
-	pdata->reset_gpio = of_get_named_gpio_flags(np, "focaltech,reset-gpio",
-						0, &pdata->reset_gpio_flags);
+	pdata->reset_gpio = of_get_named_gpio(np, "focaltech,reset-gpio", 0);
 	if (pdata->reset_gpio < 0)
 		FTS_ERROR("Unable to get reset_gpio");
 
-	pdata->irq_gpio = of_get_named_gpio_flags(np, "focaltech,irq-gpio",
-					  0, &pdata->irq_gpio_flags);
+	pdata->irq_gpio = of_get_named_gpio(np, "focaltech,irq-gpio", 0);
 	if (pdata->irq_gpio < 0)
 		FTS_ERROR("Unable to get irq_gpio");
 
@@ -2782,9 +2770,9 @@ static int fts_ts_probe(struct spi_device *spi)
 	return 0;
 }
 
-static int fts_ts_remove(struct spi_device *spi)
+static void fts_ts_remove(struct spi_device *spi)
 {
-	return fts_ts_remove_entry(spi_get_drvdata(spi));
+	fts_ts_remove_entry(spi_get_drvdata(spi));
 }
 
 static const struct spi_device_id fts_ts_id[] = {
