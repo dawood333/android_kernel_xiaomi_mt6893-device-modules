@@ -28,12 +28,8 @@
 #include <linux/power/mtk_intf_mi.h>
 #include <mt-plat/charger_class.h>
 #include <mt-plat/mtk_charger.h>
-
-#include <linux/pmic-voter.h>
-#include <linux/battery.h>
 #include "agate_charger_init.h"
 
-#undef pr_debug
 #define pr_debug pr_err
 #define PD_SRC_PDO_TYPE_FIXED		0
 #define PD_SRC_PDO_TYPE_BATTERY		1
@@ -982,7 +978,7 @@ static void usbpd_pm_evaluate_src_caps(struct usbpd_pm *pdpm)
 		pdpm->apdo_max_curr = PPS_CURR_MAX_33W - PPS_CURR_HYS;
 
 	if (pdpm->pps_supported) {
-		pr_info("PPS supported, preferred APDO pos:%d, max volt:%d, current:%d, apdo_max:%lu\n",
+		pr_info("PPS supported, preferred APDO pos:%d, max volt:%d, current:%d, apdo_max:%d\n",
 				pdpm->apdo_selected_pdo,
 				pdpm->apdo_max_volt,
 				pdpm->apdo_max_curr,
@@ -1022,8 +1018,6 @@ static void usbpd_update_pps_status(struct usbpd_pm *pdpm)
 	}
 }
 
-#define FC2_NEAR_LMT_STEP_SAMPLES	4
-#define FC2_VBAT_ADC_GUARD_MV		30
 #define TAPER_TIMEOUT	(10000 / PM_WORK_RUN_QUICK_INTERVAL)
 #define IBUS_CHANGE_TIMEOUT  (1000 / PM_WORK_RUN_QUICK_INTERVAL)
 static int usbpd_pm_fc2_charge_algo(struct usbpd_pm *pdpm)
@@ -1124,19 +1118,6 @@ static int usbpd_pm_fc2_charge_algo(struct usbpd_pm *pdpm)
 		else if (pdpm->cp.ibat_curr > curr_fcc_limit + 50)
 			step_ibat = -pm_config.fc2_steps;
 	}
-
-	/*
-	 * cp.vbat_volt is the gauge voltage too (cp_update_bms_ibat_vbat),
-	 * sampled once a second like the current, and arrives about a second
-	 * late. 4.14 still stepped the voltage loop down on every 100-340 ms
-	 * loop, so one stale reading over the limit lowered VBUS for a second
-	 * after the correction, the next one fell under the window and the x5
-	 * step of the current loop overshot again: 6.0-7.9 A every 6.5 s at
-	 * 70%. Step down only on a fresh sample, as the current loop does. The
-	 * VBAT regulation, alarm and IBUS loops still act on every loop.
-	 */
-	if (step_vbat < 0 && ibatt_count)
-		step_vbat = 0;
 
 	/* bus current loop*/
 	ibus_total = pdpm->cp.ibus_curr;
@@ -1239,37 +1220,6 @@ static int usbpd_pm_fc2_charge_algo(struct usbpd_pm *pdpm)
 		else if (fcc_ibatt_diff > 500 && fcc_ibatt_diff <= 1000 && icl_ibus_diff <= 500 && icl_ibus_diff > 250)
 			steps = steps * 2;
 	}
-
-	/*
-	 * For its first 15-20 s at a new current the battery takes more than it
-	 * can hold: its voltage keeps rising as it settles. Ramped up one step
-	 * a second, the current reached the limit before that and had to come
-	 * back down on the settled voltage, 25.6 W to 21.3 W in 20 s at 77%.
-	 * Near the limit raise VBUS one step per FC2_NEAR_LMT_STEP_SAMPLES gauge
-	 * samples, so the battery settles during the ramp and the current stops
-	 * where it can stay. Steps down are not delayed.
-	 */
-	if (vbat_guard >= pm_config.bat_volt_lp_lmt - TAPER_VOL_HYS) {
-		if (steps > 0) {
-			if (++near_lmt_samples < FC2_NEAR_LMT_STEP_SAMPLES)
-				steps = 0;
-			else
-				near_lmt_samples = 0;
-		}
-	} else {
-		near_lmt_samples = 0;
-	}
-
-	/*
-	 * The gauge voltage above is up to two seconds old; the pump measures
-	 * VBAT on every loop. Near the limit decide on the higher of the two
-	 * (above), and once the pump's own reading is FC2_VBAT_ADC_GUARD_MV over
-	 * the limit step down at once, whatever the gauge says. A start 600 mV
-	 * high, with the gauge still at 4233 mV, took the pump's VBAT to 4535 mV
-	 * and its VBAT_OV protection cut 3.5 A off under load.
-	 */
-	if (pdpm->cp.vbat_adc_volt > pm_config.bat_volt_lp_lmt + FC2_VBAT_ADC_GUARD_MV)
-		steps = min(steps, -pm_config.fc2_steps);
 
 	pr_info("steps: %d, sw_ctrl_steps:%d, hw_ctrl_steps:%d\n", steps, sw_ctrl_steps, hw_ctrl_steps);
 
@@ -1416,17 +1366,6 @@ static int usbpd_pm_sm(struct usbpd_pm *pdpm)
 		adapter_set_cap_start_bq(pdpm->request_voltage, pdpm->request_current);
 		pr_debug("request_voltage:%d, request_current:%d\n",
 				pdpm->request_voltage, pdpm->request_current);
-		/*
-		 * FC2_ENTRY_2 tunes VBUS against VBAT with the main charger nearly
-		 * idle, so no large cable drop vanishes when the pumps start. Idle
-		 * it only now that the PPS voltage is requested, and to 500 mA
-		 * rather than 100 mA: the tune and the pump start in FC2_ENTRY_3
-		 * see the same load, and the phone keeps charging at some 4 W
-		 * instead of nearly nothing while the tune runs. The 100 mA of the
-		 * pump phase follow once the pumps run.
-		 */
-		if (pdpm->ch5_dev || (pdpm->ch1_dev && pdpm->battery_67w))
-			vote(pdpm->usb_icl_votable, USBIN_PM_SM_VOTER, true, 500000);
 
 		usbpd_pm_move_state(pdpm, PD_PM_STATE_FC2_ENTRY_2);
 
@@ -1510,10 +1449,6 @@ static int usbpd_pm_sm(struct usbpd_pm *pdpm)
 				usbpd_pm_move_state(pdpm, PD_PM_STATE_FC2_TUNE);
 				ibus_lmt_change_timer = 0;
 				fc2_taper_timer = 0;
-				/* the pumps run: main charger to 100 mA, see FC2_ENTRY_1 */
-				if (pdpm->ch5_dev || (pdpm->ch1_dev && pdpm->battery_67w))
-					vote(pdpm->usb_icl_votable, USBIN_PM_SM_VOTER,
-					     true, 100000);
 			}
 		}
 		break;
@@ -1643,14 +1578,8 @@ static void usbpd_pm_workfunc(struct work_struct *work)
 			internal = PM_WORK_RUN_NORMAL_INTERVAL;
 
 		pdpm->ibatt_count_index = 1000 / internal;
-		pm_stay_awake(pdpm->dev);
 		schedule_delayed_work(&pdpm->pm_work,
 				msecs_to_jiffies(internal));
-	} else {
-		/* post process for sc8551 bypass */
-		if (pdpm->cp.sc8551_charge_mode != NOT_SUPPORT)
-			usbpd_pm_sc8551_reset_statue(pdpm);
-		pm_relax(pdpm->dev);
 	}
 }
 
@@ -1660,8 +1589,6 @@ static void usbpd_pm_disconnect(struct usbpd_pm *pdpm)
 	union power_supply_propval pval = {0, };
 
 	cancel_delayed_work_sync(&pdpm->pm_work);
-	cancel_delayed_work_sync(&pdpm->thermal_level_smooth);
-	pm_relax(pdpm->dev);
 	usbpd_check_usb_psy(pdpm);
 
 	if (pdpm->cp.charge_enabled) {
@@ -1714,8 +1641,7 @@ static void usbpd_pd_contact(struct usbpd_pm *pdpm, bool connected)
 		if (ret)
 			pr_err("Failed to read pd type!\n");
 
-		if (val.intval == POWER_SUPPLY_PD_APDO) {
-			pm_stay_awake(pdpm->dev);
+		if (val.intval == POWER_SUPPLY_PD_APDO)
 			schedule_delayed_work(&pdpm->pm_work, 0);
 
 		pr_debug("%s pd is connected.\n", __func__);
@@ -1741,8 +1667,7 @@ static void usbpd_pps_non_verified_contact(struct usbpd_pm *pdpm, bool connected
 		if (ret)
 			pr_err("Failed to read pd type!\n");
 
-		if (val.intval == POWER_SUPPLY_PD_APDO) {
-			pm_stay_awake(pdpm->dev);
+		if (val.intval == POWER_SUPPLY_PD_APDO)
 			schedule_delayed_work(&pdpm->pm_work, 5*HZ);
 
 		pr_debug("%s pd is connected.\n", __func__);
@@ -1875,16 +1800,6 @@ static int usbpd_psy_notifier_cb(struct notifier_block *nb,
 			}
 			spin_unlock_irqrestore(&pdpm->psy_change_lock, flags);
 		}
-	} else if (pdpm->pd_active && psy == pdpm->usb_psy) {
-		/*
-		 * The PD detach comes with VBUS already gone, which the branch
-		 * above ignores: while the PM runs, still let the usb supply work
-		 * see the PD type drop, so it stops the PM. Otherwise the PM ran
-		 * on after the unplug, restarted flash charging two seconds later
-		 * with no adapter and left its input current vote behind until
-		 * the next PD attach.
-		 */
-		schedule_work(&pdpm->usb_psy_change_work);
 	}
 
 	return NOTIFY_OK;
@@ -1958,15 +1873,6 @@ static int usbpd_pm_probe(struct platform_device *pdev)
 
 	pdpm->dev = dev;
 
-	/*
-	 * The policy steps the PPS adapter and the charge pumps every 100 to
-	 * 500 ms from a delayed work. On 4.14 the battery driver kept the
-	 * phone awake for the whole charge; it no longer does (MTK's 6.12
-	 * one does not either), so stay awake while the policy runs, as
-	 * MTK's 6.12 PE5 algorithm does for its charge pumps.
-	 */
-	device_init_wakeup(dev, true);
-
 	ret = pd_policy_parse_dt(pdpm);
 	if (ret < 0) {
 		pr_err("Couldn't parse device tree rc=%d\n", ret);
@@ -1998,14 +1904,12 @@ static int usbpd_pm_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static void usbpd_pm_remove(struct platform_device *pdev)
+static int usbpd_pm_remove(struct platform_device *pdev)
 {
 	power_supply_unreg_notifier(&__pdpm->nb);
 	cancel_delayed_work(&__pdpm->pm_work);
 	cancel_work(&__pdpm->cp_psy_change_work);
 	cancel_work(&__pdpm->usb_psy_change_work);
-	cancel_delayed_work(&__pdpm->thermal_level_smooth);
-	device_init_wakeup(__pdpm->dev, false);
 
 	return 0;
 }
@@ -2025,11 +1929,7 @@ static struct platform_driver usbpd_pm_driver = {
 	.remove = usbpd_pm_remove,
 };
 
-/* module_platform_driver() on 4.14; registered from agate_charger_init.c */
-int __init usbpd_pm_init(void)
-{
-	return platform_driver_register(&usbpd_pm_driver);
-}
+module_platform_driver(usbpd_pm_driver);
 MODULE_AUTHOR("Fei Jiang<jiangfei1@xiaomi.com>");
 MODULE_DESCRIPTION("Xiaomi usb pd statemachine for bq");
 MODULE_LICENSE("GPL");

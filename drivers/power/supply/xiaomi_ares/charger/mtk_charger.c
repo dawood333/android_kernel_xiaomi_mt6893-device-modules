@@ -4789,10 +4789,11 @@ static int screen_brightness_open(struct inode *inode, struct file *file)
 	return single_open(file, screen_brightness_proc_show, NULL);
 }
 
-static const struct file_operations screen_brightness_proc_fops = {
-	.open = screen_brightness_open,
-	.read = seq_read,
-	.llseek	= seq_lseek,
+static const struct proc_ops screen_brightness_proc_fops = {
+	.proc_open = screen_brightness_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
 };
 
 void charger_debug_init(void)

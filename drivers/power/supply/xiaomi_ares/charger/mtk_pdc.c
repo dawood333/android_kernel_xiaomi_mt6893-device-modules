@@ -176,8 +176,6 @@ int pdc_setup(int idx)
 	unsigned int oldmA = 3000000;
 	bool force_update = false;
 
-	if (!is_psy_voter_available(votable_info))
-		return -EAGAIN;
 	/*
 	 * Only a profile of the current table: with no table (idx -1) this
 	 * read cap.ma[-1] and voted the charger input to 0 mA.
@@ -265,28 +263,6 @@ void pdc_get_cap_max_watt(void)
 			idx, cap->min_mv[idx], cap->max_mv[idx],
 			pd->pd_cap_max_watt);
 	}
-}
-
-/*
- * No PD request may go out while batterysecret verifies the adapter: keep
- * the contract the PE holds and let the charger draw its current, instead
- * of leaving PDC for the whole session.
- */
-int pdc_hold_contract(void)
-{
-	int idx;
-
-	if (pd == NULL || !is_psy_voter_available(votable_info))
-		return -EAGAIN;
-	pdc_init_table();
-	idx = pd->cap.selected_cap_idx;
-	if (idx < 0 || idx >= pd->cap.nr)
-		return -EINVAL;
-	vote(votable_info->usb_icl_votable, USBIN_PDC_SETUP_VOTER, true,
-	     pd->cap.ma[idx] * 1000);
-	chr_err("%s: %d mV %d mA while the adapter is verified\n", __func__,
-		pd->cap.max_mv[idx], pd->cap.ma[idx]);
-	return 0;
 }
 
 int pdc_reset(void)

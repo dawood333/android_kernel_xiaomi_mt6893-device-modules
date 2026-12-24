@@ -4,6 +4,8 @@
 # drivers/misc/mediatek/include(/mt-plat, /mt-plat/mt6885/include),
 # drivers/misc/mediatek/pmic/include and drivers/power/supply/mediatek/misc.
 # The TCPC is the one of this tree.
+# the 6.12 headers come before the 4.14 copies in include/
+subdir-ccflags-y += -I$(DEVICE_MODULES_PATH)/include
 subdir-ccflags-y += -I$(src)/include -I$(src)/include/mt-plat -I$(src)/include/mach
 subdir-ccflags-y += -I$(src)/misc -I$(src)/charger -I$(src)/battery -I$(src)/pmic -I$(src)/pmic/include
 subdir-ccflags-y += -I$(src)
@@ -22,7 +24,6 @@ ares_charger-y := ares_charger_init.o \
 	pmic/mt6359p/v1/mt6359_gauge.o pmic/mt6359p/v1/pmic_common.o \
 	pmic/mtk_pmic_api.o pmic/mt6360/pmu/mt6360_pmu_chg.o pmic/mtk_battery_adc_intf.o \
 	power/mt6885/mtk_battery_intf.o \
-	pmic-voter.o battery.o \
 	battery/mtk_battery.o battery/mtk_power_misc.o \
 	battery/mtk_gauge_coulomb_service.o battery/mtk_gauge_class.o \
 	battery/mtk_battery_recovery.o battery/mtk_battery_core.o battery/bq27z561_fg.o \
