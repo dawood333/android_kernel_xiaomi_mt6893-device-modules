@@ -292,7 +292,7 @@ static void pd_bq_check_ibus_to_enable_dual_bq(struct usbpd_pm *pdpm, int ibus_m
 {
 
 	int capacity = 0;
-	int thermal_scene = 0;
+	int thermal_level = 0, thermal_scene = 0;
 	int ibus_thres = NORMAL_IBUS_THRES_MA_FOR_DUAL_BQ;
 
 	pd_get_batt_capacity(pdpm, &capacity);
