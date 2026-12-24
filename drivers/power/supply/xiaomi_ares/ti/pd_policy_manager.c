@@ -1904,14 +1904,12 @@ static int usbpd_pm_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int usbpd_pm_remove(struct platform_device *pdev)
+static void usbpd_pm_remove(struct platform_device *pdev)
 {
 	power_supply_unreg_notifier(&__pdpm->nb);
 	cancel_delayed_work(&__pdpm->pm_work);
 	cancel_work(&__pdpm->cp_psy_change_work);
 	cancel_work(&__pdpm->usb_psy_change_work);
-
-	return 0;
 }
 
 static const struct of_device_id usbpd_pm_of_match[] = {

@@ -6,6 +6,7 @@
 # The TCPC is the one of this tree.
 # the 6.12 headers come before the 4.14 copies in include/
 subdir-ccflags-y += -I$(DEVICE_MODULES_PATH)/include
+subdir-ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/power_throttling
 subdir-ccflags-y += -I$(src)/include -I$(src)/include/mt-plat -I$(src)/include/mach
 subdir-ccflags-y += -I$(src)/misc -I$(src)/charger -I$(src)/battery -I$(src)/pmic -I$(src)/pmic/include
 subdir-ccflags-y += -I$(src)
