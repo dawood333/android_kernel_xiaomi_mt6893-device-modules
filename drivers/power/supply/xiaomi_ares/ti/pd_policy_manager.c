@@ -1928,7 +1928,11 @@ static struct platform_driver usbpd_pm_driver = {
 	.remove = usbpd_pm_remove,
 };
 
-module_platform_driver(usbpd_pm_driver);
+/* module_platform_driver() on 4.14; registered from ares_charger_init.c */
+int __init usbpd_pm_init(void)
+{
+	return platform_driver_register(&usbpd_pm_driver);
+}
 MODULE_AUTHOR("Fei Jiang<jiangfei1@xiaomi.com>");
 MODULE_DESCRIPTION("Xiaomi usb pd statemachine for bq");
 MODULE_LICENSE("GPL");
