@@ -1,6 +1,12 @@
 # SPDX-License-Identifier: GPL-2.0
 
 menu "Storage"
+config MI_GAMEKEY
+	tristate "Xiaomi pop-up gaming triggers"
+	depends on INPUT && GPIOLIB && PINCTRL
+	help
+	  Shoulder triggers and their pop-up hall switches (POCO F3 GT).
+
 source "$(KCONFIG_EXT_PREFIX)drivers/misc/mediatek/pidmap/Kconfig"
 endmenu # Storage
 

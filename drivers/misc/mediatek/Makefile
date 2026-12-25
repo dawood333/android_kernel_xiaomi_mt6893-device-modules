@@ -156,3 +156,4 @@ obj-$(CONFIG_ARM) += arm_div/
 obj-$(CONFIG_MTK_KCOMPRESSD) += kcompressd/
 obj-$(CONFIG_ROOTFS_CHECK) += rootfs_check/
 obj-$(CONFIG_MTK_SPM_VHOST_DMABUF_PHYS) += vhost_dmabuf_phys/
+obj-$(CONFIG_MI_GAMEKEY)	+= mi_gamekey.o
